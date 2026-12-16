@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#070a10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>SHOHAIB Keyboard Studio</title>
+<link id="dynamic-manifest" rel="manifest">
+<style>
+  :root {
+    --bg: #070a10;
+    --kb-bg: #0e141f;
+    --key-bg: #182234;
+    --key-text: #f0f6fc;
+    --accent: #00f0ff;
+    --accent-glow: rgba(0, 240, 255, 0.45);
+    --ring-color: #00f0ff;
+  }
+
+  [data-theme="gold"] {
+    --bg: #0d0b07;
+    --kb-bg: #1a150c;
+    --key-bg: #292112;
+    --key-text: #fff8e7;
+    --accent: #ffc107;
+    --accent-glow: rgba(255, 193, 7, 0.45);
+    --ring-color: #ffca28;
+  }
+
+  [data-theme="crimson"] {
+    --bg: #0f0609;
+    --kb-bg: #1c0b10;
+    --key-bg: #2e121b;
+    --key-text: #ffeef2;
+    --accent: #ff2a5f;
+    --accent-glow: rgba(255, 42, 95, 0.45);
+    --ring-color: #ff2a5f;
+  }
+
+  [data-theme="emerald"] {
+    --bg: #060f0b;
+    --kb-bg: #0c1d15;
+    --key-bg: #142e22;
+    --key-text: #e8fff4;
+    --accent: #00e676;
+    --accent-glow: rgba(0, 230, 118, 0.45);
+    --ring-color: #00e676;
+  }
+
+  [data-theme="violet"] {
+    --bg: #0b0712;
+    --kb-bg: #150e22;
+    --key-bg: #231738;
+    --key-text: #f5efff;
+    --accent: #b366ff;
+    --accent-glow: rgba(179, 102, 255, 0.45);
+    --ring-color: #c285ff;
+  }
+
+  [data-theme="sunset"] {
+    --bg: #100806;
+    --kb-bg: #1f100c;
+    --key-bg: #331a13;
+    --key-text: #fff2ed;
+    --accent: #ff7043;
+    --accent-glow: rgba(255, 112, 67, 0.45);
+    --ring-color: #ff8a65;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--key-text);
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    transition: background 0.3s ease;
+  }
+
+  .editor-area {
+    flex: 1;
+    padding: 12px 14px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+  }
+
+  .top-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .brand-badge {
+    font-weight: 900;
+    font-size: 13px;
+    letter-spacing: 0.8px;
+    color: var(--accent);
+    text-shadow: 0 0 10px var(--accent-glow);
+  }
+
+  .header-btns {
+    display: flex;
+    gap: 6px;
+  }
+
+  .pill-btn {
+    background: var(--key-bg);
+    color: var(--key-text);
+    border: 1px solid var(--accent);
+    padding: 5px 10px;
+    border-radius: 18px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.18s;
+  }
+
+  .pill-btn:active {
+    transform: scale(0.94);
+    background: var(--accent);
+    color: #000;
+  }
+
+  textarea {
+    flex: 1;
+    width: 100%;
+    background: var(--kb-bg);
+    border: 1.5px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 12px;
+    color: var(--key-text);
+    font-size: 17px;
+    resize: none;
+    outline: none;
+    line-height: 1.55;
+  }
+
+  textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 14px var(--accent-glow);
+  }
+
+  .quick-snippets {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+
+  .snippet-chip {
+    background: var(--key-bg);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--key-text);
+    border-radius: 10px;
+    padding: 4px 9px;
+    font-size: 11px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .snippet-chip:active {
+    background: var(--accent);
+    color: #000;
+  }
+
+  .keyboard-wrapper {
+    position: relative;
+    background: var(--kb-bg);
+    border-top: 2px solid var(--accent);
+    border-radius: 22px 22px 0 0;
+    padding: 8px 5px 14px;
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.65);
+    min-height: 315px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    transition: all 0.3s ease;
+  }
+
+  .intro-overlay {
+    position: absolute;
+    inset: 0;
+    background: var(--kb-bg);
+    border-radius: 20px 20px 0 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.4s ease, visibility 0.4s ease;
+  }
+
+  .intro-overlay.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .orbit-box {
+    position: relative;
+    width: 164px;
+    height: 164px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .orbit-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    border-top-color: var(--ring-color);
+    border-bottom-color: var(--ring-color);
+    box-shadow: 0 0 20px var(--accent-glow);
+    animation: spinRing 2.2s linear infinite;
+  }
+
+  .orbit-ring-inner {
+    position: absolute;
+    inset: 14px;
+    border-radius: 50%;
+    border: 2px dashed var(--ring-color);
+    opacity: 0.75;
+    animation: spinRingReverse 3.6s linear infinite;
+  }
+
+  .orbit-name {
+    font-size: 19px;
+    font-weight: 900;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-shadow: 0 0 14px var(--accent-glow);
+    animation: pulseGlow 1.4s ease-in-out infinite alternate;
+  }
+
+  .typewriter-text {
+    margin-top: 14px;
+    font-size: 21px;
+    font-weight: 800;
+    color: var(--key-text);
+    min-height: 30px;
+    text-shadow: 0 0 10px var(--accent-glow);
+  }
+
+  @keyframes spinRing {
+    to { transform: rotate(360deg); }
+  }
+  @keyframes spinRingReverse {
+    to { transform: rotate(-360deg); }
+  }
+  @keyframes pulseGlow {
+    from { transform: scale(0.95); opacity: 0.82; }
+    to { transform: scale(1.06); opacity: 1; }
+  }
+  @keyframes keyIdlePulse {
+    0%, 100% { box-shadow: 0 2px 0 rgba(0,0,0,0.45); }
+    50% { box-shadow: 0 0 8px var(--accent-glow); }
+  }
+
+  .kb-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 3px 6px 7px;
+    gap: 5px;
+    overflow-x: auto;
+  }
+
+  .tool-chip {
+    background: var(--key-bg);
+    color: var(--key-text);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .tool-chip.active {
+    background: var(--accent);
+    color: #000;
+    border-color: var(--accent);
+  }
+
+  .status-banner {
+    text-align: center;
+    font-size: 13px;
+    font-weight: 800;
+    color: #000;
+    background: var(--accent);
+    padding: 4px;
+    border-radius: 8px;
+    margin: 0 6px 6px;
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: all 0.3s ease;
+    display: none;
+  }
+
+  .status-banner.show {
+    display: block;
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .kb-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    direction: ltr;
+  }
+
+  .kb-row {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .key {
+    flex: 1;
+    height: 43px;
+    background: var(--key-bg);
+    color: var(--key-text);
+    border: none;
+    border-radius: 9px;
+    font-size: 17px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 0 rgba(0,0,0,0.45);
+    opacity: 0;
+    transform: scale(0.55) translateY(10px);
+    transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275), background 0.12s;
+  }
+
+  .key.visible {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+
+  .key.visible.glow-anim {
+    animation: keyIdlePulse 2.4s ease-in-out infinite;
+  }
+
+  .key:active {
+    background: var(--accent);
+    color: #000;
+    transform: scale(0.92);
+  }
+
+  .key.wide {
+    flex: 1.5;
+    font-size: 13px;
+  }
+
+  .key.space {
+    flex: 4;
+    font-size: 12px;
+    letter-spacing: 0.8px;
+  }
+
+  .settings-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.82);
+    z-index: 50;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+  }
+
+  .settings-modal.open {
+    display: flex;
+  }
+
+  .settings-card {
+    background: var(--kb-bg);
+    border: 1.5px solid var(--accent);
+    border-radius: 18px;
+    padding: 18px;
+    width: 100%;
+    max-width: 390px;
+    max-height: 88dvh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .settings-card h3 {
+    margin: 0;
+    color: var(--accent);
+    font-size: 16px;
+  }
+
+  .setting-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+  }
+
+  .setting-row input[type="text"],
+  .setting-row select {
+    background: var(--key-bg);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: var(--key-text);
+    padding: 8px;
+    border-radius: 10px;
+    font-size: 13px;
+    outline: none;
+  }
+
+  .toggle-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body data-theme="cyber">
+
+  <div class="editor-area">
+    <div class="top-header">
+      <div class="brand-badge">⚡ SHOHAIB KEYBOARD STUDIO</div>
+      <div class="header-btns">
+        <button class="pill-btn" onclick="triggerKeyboardBoot(true)">🔄 عرض المقدمة</button>
+        <button class="pill-btn" onclick="copyText()">📋 نسخ</button>
+        <button class="pill-btn" onclick="clearText()">🗑 مسح</button>
+      </div>
+    </div>
+
+    <div class="quick-snippets">
+      <button class="snippet-chip" onclick="insertText('꧁༒☬ 𝓢𝓱𝓸𝓱𝓪𝓲𝓫 ☬༒꧂')">👑 لقب مزخرف</button>
+      <button class="snippet-chip" onclick="insertText('★彡[ معاذ شعيب ]彡★')">⭐ إطار عربي</button>
+      <button class="snippet-chip" onclick="insertText('⚡ 13451345MOAZ ⚡')">⚡ كود مميز</button>
+      <button class="snippet-chip" onclick="insertText('♡₊˚ 🦢・₊✧')">🦢 لمسة ناعمة</button>
+    </div>
+
+    <textarea id="outputBox" placeholder="اكتب هنا وجرب السمات والزخرفة والأنيميشن..."></textarea>
+  </div>
+
+  <div class="keyboard-wrapper" id="keyboardWrapper">
+    <div class="intro-overlay" id="introOverlay">
+      <div class="orbit-box">
+        <div class="orbit-ring"></div>
+        <div class="orbit-ring-inner"></div>
+        <div class="orbit-name">SHOHAIB</div>
+      </div>
+      <div class="typewriter-text" id="typewriterText"></div>
+    </div>
+
+    <div class="kb-toolbar">
+      <button class="tool-chip" onclick="openSettings()">⚙️ تعديل</button>
+      <button class="tool-chip" onclick="cycleTheme()">🎨 السمة</button>
+      <button class="tool-chip" id="decoBtn" onclick="toggleDecoration()">✨ زخرفة: عادي</button>
+      <button class="tool-chip" id="soundBtn" onclick="toggleSound()">🔊 صوت: مفعل</button>
+      <button class="tool-chip" onclick="insertSymbol('꧁༒☬ ☬༒꧂')">☬ زخرفة</button>
+    </div>
+
+    <div class="status-banner" id="statusBanner">الكيب جاهز للاستخدام ✓</div>
+
+    <div class="kb-rows" id="kbRows"></div>
+  </div>
+
+  <div class="settings-modal" id="settingsModal">
+    <div class="settings-card">
+      <h3>⚙️ تخصيص الكيبورد والأنيميشن</h3>
+
+      <div class="toggle-line">
+        <span>إظهار مقدمة الأنيميشن</span>
+        <input type="checkbox" id="enableIntroCheck" checked>
+      </div>
+
+      <div class="toggle-line">
+        <span>إظهار المقدمة في كل مرة يُفتح فيها الكيبورد</span>
+        <input type="checkbox" id="everyOpenCheck" checked>
+      </div>
+
+      <div class="toggle-line">
+        <span>تفعيل أنيميشن التوهج للأزرار</span>
+        <input type="checkbox" id="glowAnimCheck" checked>
+      </div>
+
+      <div class="setting-row">
+        <label>السمة الافتراضية:</label>
+        <select id="themeSelect">
+          <option value="cyber">نيون سيبر (أزرق)</option>
+          <option value="gold">ذهبي ملكي</option>
+          <option value="crimson">قرمزي ناري</option>
+          <option value="emerald">زمردي</option>
+          <option value="violet">بنفسجي</option>
+          <option value="sunset">غروب دافئ</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <label>نص الترحيب (يظهر حرف حرف):</label>
+        <input type="text" id="welcomeInput" value="اهلا معاذ شعيب">
+      </div>
+
+      <div class="setting-row">
+        <label>سرعة ظهور الحروف (مللي ثانية):</label>
+        <input type="range" id="speedRange" min="15" max="80" value="32">
+      </div>
+
+      <button class="pill-btn" style="width:100%; padding:10px; font-size:13px;" onclick="saveAndApplySettings()">
+        حفظ وتطبيق فوراً ✓
+      </button>
+    </div>
+  </div>
+
+<script>
+  const outputBox = document.getElementById('outputBox');
+  const introOverlay = document.getElementById('introOverlay');
+  const typewriterText = document.getElementById('typewriterText');
+  const kbRows = document.getElementById('kbRows');
+  const statusBanner = document.getElementById('statusBanner');
+  const decoBtn = document.getElementById('decoBtn');
+  const soundBtn = document.getElementById('soundBtn');
+
+  let isArabic = true;
+  let decoMode = 0; // 0: عادي, 1: فخم, 2: مصغر, 3: زينة عربي
+  let soundEnabled = true;
+  let currentThemeIndex = 0;
+  const themes = ['cyber', 'gold', 'crimson', 'emerald', 'violet', 'sunset'];
+
+  let config = {
+    enableIntro: true,
+    everyOpen: true,
+    glowAnim: true,
+    welcomeMsg: "اهلا معاذ شعيب",
+    keyCascadeDelay: 32
+  };
+
+  // تفعيل وضع التطبيق المستقل (PWA Manifest تلقائي داخل نفس الملف)
+  (function setupManifest() {
+    const manifest = {
+      name: "SHOHAIB Keyboard Studio",
+      short_name: "SHOHAIB KB",
+      start_url: ".",
+      display: "standalone",
+      background_color: "#070a10",
+      theme_color: "#00f0ff"
+    };
+    const blob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+    document.getElementById("dynamic-manifest").href = URL.createObjectURL(blob);
+  })();
+
+  let audioCtx = null;
+  function playTapSound() {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.045);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.045);
+    } catch (_) {}
+  }
+
+  const arLayout = [
+    ['ض', 'ص', 'ث', 'ق', 'ف', 'غ', 'ع', 'ه', 'خ', 'ح', 'ج'],
+    ['ش', 'س', 'ي', 'ب', 'ل', 'ا', 'ت', 'ن', 'م', 'ك', 'ط'],
+    ['SHIFT_DECO', 'ئ', 'ء', 'ؤ', 'ر', 'لا', 'ى', 'ة', 'و', 'ز', 'BACK'],
+    ['LANG', '،', 'SPACE', '.', 'ENTER']
+  ];
+
+  const enLayout = [
+    ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+    ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
+    ['SHIFT_DECO', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', 'BACK'],
+    ['LANG', ',', 'SPACE', '.', 'ENTER']
+  ];
+
+  const script1 = {
+    A:'𝓐',B:'𝓑',C:'𝓒',D:'𝓓',E:'𝓔',F:'𝓕',G:'𝓖',H:'𝓗',I:'𝓘',J:'𝓙',K:'𝓚',L:'𝓛',M:'𝓜',
+    N:'𝓝',O:'𝓞',P:'𝓟',Q:'𝓠',R:'𝓡',S:'𝓢',T:'𝓣',U:'𝓤',V:'𝓥',W:'𝓦',X:'𝓧',Y:'𝓨',Z:'𝓩'
+  };
+  const script2 = {
+    A:'ᴀ',B:'ʙ',C:'ᴄ',D:'ᴅ',E:'ᴇ',F:'ғ',G:'ɢ',H:'ʜ',I:'ɪ',J:'ᴊ',K:'ᴋ',L:'ʟ',M:'ᴍ',
+    N:'ɴ',O:'ᴏ',P:'ᴘ',Q:'ǫ',R:'ʀ',S:'s',T:'ᴛ',U:'ᴜ',V:'ᴠ',W:'ᴡ',X:'x',Y:'ʏ',Z:'ᴢ'
+  };
+  const arMarks = ['ـ', 'ٰ', 'ّ', 'ٌ', 'ٍ', 'ً'];
+
+  function decorateChar(ch) {
+    if (decoMode === 0) return ch;
+    if (!isArabic) {
+      const u = ch.toUpperCase();
+      if (decoMode === 1 && script1[u]) return script1[u];
+      if (decoMode === 2 && script2[u]) return script2[u];
+      return ch;
+    } else {
+      if (ch === ' ') return ' ';
+      if (decoMode === 1) return ch + 'ـ';
+      if (decoMode === 2) return ch + 'ٰ';
+      if (decoMode === 3) return ch + arMarks[Math.floor(Math.random() * arMarks.length)];
+      return ch;
+    }
+  }
+
+  function renderKeys(animateCascade = true) {
+    kbRows.innerHTML = '';
+    const layout = isArabic ? arLayout : enLayout;
+    let keyIndex = 0;
+
+    layout.forEach(row => {
+      const rowDiv = document.createElement('div');
+      rowDiv.className = 'kb-row';
+
+      row.forEach(item => {
+        const btn = document.createElement('button');
+        btn.className = 'key';
+
+        if (item === 'BACK') {
+          btn.textContent = '⌫';
+          btn.classList.add('wide');
+          btn.onclick = () => {
+            playTapSound();
+            outputBox.value = outputBox.value.slice(0, -1);
+          };
+        } else if (item === 'SPACE') {
+          btn.textContent = isArabic ? 'مسافة • SHOHAIB' : 'SPACE • SHOHAIB';
+          btn.classList.add('space');
+          btn.onclick = () => insertText(' ');
+        } else if (item === 'ENTER') {
+          btn.textContent = '⏎';
+          btn.classList.add('wide');
+          btn.onclick = () => insertText('\n');
+        } else if (item === 'LANG') {
+          btn.textContent = isArabic ? 'EN 🌐' : 'عربي 🌐';
+          btn.classList.add('wide');
+          btn.onclick = () => {
+            playTapSound();
+            isArabic = !isArabic;
+            renderKeys(true);
+          };
+        } else if (item === 'SHIFT_DECO') {
+          btn.textContent = '✨';
+          btn.classList.add('wide');
+          btn.onclick = toggleDecoration;
+        } else {
+          const displayChar = decorateChar(item);
+          btn.textContent = displayChar;
+          btn.onclick = () => insertText(displayChar);
+        }
+
+        rowDiv.appendChild(btn);
+
+        if (animateCascade) {
+          setTimeout(() => {
+            btn.classList.add('visible');
+            if (config.glowAnim) btn.classList.add('glow-anim');
+          }, keyIndex * config.keyCascadeDelay);
+        } else {
+          btn.classList.add('visible');
+          if (config.glowAnim) btn.classList.add('glow-anim');
+        }
+        keyIndex++;
+      });
+
+      kbRows.appendChild(rowDiv);
+    });
+
+    if (animateCascade) {
+      const totalDuration = keyIndex * config.keyCascadeDelay + 180;
+      setTimeout(() => {
+        statusBanner.textContent = 'الكيب جاهز للاستخدام ✓';
+        statusBanner.classList.add('show');
+        setTimeout(() => statusBanner.classList.remove('show'), 2400);
+      }, totalDuration);
+    }
+  }
+
+  function insertText(txt) {
+    playTapSound();
+    outputBox.value += txt;
+    outputBox.scrollTop = outputBox.scrollHeight;
+  }
+
+  function insertSymbol(sym) {
+    insertText(' ' + sym + ' ');
+  }
+
+  function toggleDecoration() {
+    playTapSound();
+    decoMode = (decoMode + 1) % 4;
+    const labels = ['✨ زخرفة: عادي', '✨ زخرفة: فخم', '✨ زخرفة: ناعم', '✨ زخرفة: تشكيل'];
+    decoBtn.textContent = labels[decoMode];
+    decoBtn.classList.toggle('active', decoMode > 0);
+    renderKeys(false);
+  }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = soundEnabled ? '🔊 صوت: مفعل' : '🔇 صوت: مكتوم';
+    soundBtn.classList.toggle('active', soundEnabled);
+    if (soundEnabled) playTapSound();
+  }
+
+  function cycleTheme() {
+    playTapSound();
+    currentThemeIndex = (currentThemeIndex + 1) % themes.length;
+    document.body.setAttribute('data-theme', themes[currentThemeIndex]);
+  }
+
+  function copyText() {
+    if (!outputBox.value) return;
+    navigator.clipboard.writeText(outputBox.value);
+    statusBanner.textContent = 'تم النسخ بنجاح ✓';
+    statusBanner.classList.add('show');
+    setTimeout(() => statusBanner.classList.remove('show'), 1600);
+  }
+
+  function clearText() {
+    playTapSound();
+    outputBox.value = '';
+  }
+
+  let bootTimeout;
+  let hasBootedOnce = false;
+
+  function triggerKeyboardBoot(forceShow = false) {
+    clearTimeout(bootTimeout);
+    statusBanner.classList.remove('show');
+
+    const shouldPlayIntro = config.enableIntro && (forceShow ||
