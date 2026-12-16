@@ -1,5 +1,6 @@
 package com.shoaib.keyboard
 
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.inputmethodservice.InputMethodService
@@ -7,7 +8,6 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.LinearLayout
@@ -19,6 +19,7 @@ class KeyboardService : InputMethodService() {
     private val cyan = Color.rgb(0, 229, 255)
     private val panel = Color.rgb(13, 19, 31)
     private val keyColor = Color.rgb(28, 40, 58)
+    private var keyboardRows: LinearLayout? = null
 
     override fun onCreateInputView(): View {
         val root = LinearLayout(this).apply {
@@ -37,10 +38,20 @@ class KeyboardService : InputMethodService() {
         }
         root.addView(greeting, LinearLayout.LayoutParams(-1, 42))
 
-        val rows = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
+        val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        keyboardRows = rows
         root.addView(rows, LinearLayout.LayoutParams(-1, -2))
+
+        val ready = TextView(this).apply {
+            text = "الكيب جاهز للاستخدام ✓"
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setTextColor(cyan)
+            alpha = 0f
+        }
+        root.addView(ready, LinearLayout.LayoutParams(-1, 30))
+
+        buildRows(rows)
 
         val welcome = "أهلاً معاذ شعيب"
         var index = 0
@@ -51,26 +62,11 @@ class KeyboardService : InputMethodService() {
                     index++
                     handler.postDelayed(this, 65)
                 } else {
-                    greeting.animate().alpha(0.85f).setDuration(250).start()
+                    ready.animate().alpha(1f).setDuration(450).start()
                 }
             }
         }
         handler.post(typeTask)
-
-        buildRows(rows)
-
-        val ready = TextView(this).apply {
-            text = "الكيب جاهز للاستخدام ✓"
-            textSize = 13f
-            gravity = Gravity.CENTER
-            setTextColor(cyan)
-            alpha = 0f
-        }
-        root.addView(ready, LinearLayout.LayoutParams(-1, 30))
-        handler.postDelayed({
-            ready.animate().alpha(1f).setDuration(450).start()
-        }, 950)
-
         return root
     }
 
@@ -97,29 +93,29 @@ class KeyboardService : InputMethodService() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
             }
-            row.forEach { label ->
-                val button = Button(this).apply {
-                    text = label
-                    textSize = if (label.length > 2) 11f else 16f
-                    isAllCaps = false
-                    setTextColor(Color.WHITE)
-                    setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                        if (label == "🌐") Color.rgb(0, 115, 145) else keyColor
-                    ))
-                    setPadding(0, 0, 0, 0)
-                    minWidth = 0
-                    minimumWidth = 0
-                    minHeight = 0
-                    minimumHeight = 0
-                    setOnClickListener { handleKey(label) }
-                    alpha = 0f
-                    scaleX = 0.65f
-                    scaleY = 0.65f
-                    animate().alpha(1f).scaleX(1f).scaleY(1f)
-                        .setStartDelay((rowIndex * 90L) + (row.indexOf(label) * 24L))
-                        .setDuration(260).start()
-                }
-                val weight = if (label == "مسافة" || label == "SPACE") 3f else if (label.length > 2 || label == "🌐") 1.4f else 1f
+            row.forEachIndexed { keyIndex, label ->
+                val button = Button(this)
+                button.text = label
+                button.textSize = if (label.length > 2) 11f else 16f
+                button.isAllCaps = false
+                button.setTextColor(Color.WHITE)
+                val tint = if (label == "🌐") Color.rgb(0, 115, 145) else keyColor
+                button.backgroundTintList = ColorStateList.valueOf(tint)
+                button.setPadding(0, 0, 0, 0)
+                button.minWidth = 0
+                button.minimumWidth = 0
+                button.minHeight = 0
+                button.minimumHeight = 0
+                button.setOnClickListener { handleKey(label) }
+                button.alpha = 0f
+                button.scaleX = 0.65f
+                button.scaleY = 0.65f
+                button.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                    .setStartDelay((rowIndex * 90L) + (keyIndex * 24L))
+                    .setDuration(260).start()
+
+                val weight = if (label == "مسافة" || label == "SPACE") 3f
+                    else if (label.length > 2 || label == "🌐") 1.4f else 1f
                 val params = LinearLayout.LayoutParams(0, 48, weight).apply {
                     setMargins(2, 3, 2, 3)
                 }
@@ -132,19 +128,16 @@ class KeyboardService : InputMethodService() {
     private fun handleKey(key: String) {
         val connection = currentInputConnection ?: return
         when (key) {
-            "⌫" -> connection.deleteSurroundingText(1, 0)
-            "مسافة", "SPACE" -> connection.commitText(" ", 1)
-            "↵" -> connection.commitText("\n", 1)
+            "⌫" -> { connection.deleteSurroundingText(1, 0); Unit }
+            "مسافة", "SPACE" -> { connection.commitText(" ", 1); Unit }
+            "↵" -> { connection.commitText("\n", 1); Unit }
             "🌐" -> {
                 isArabic = !isArabic
-                inputView?.let { view ->
-                    val parent = view as? LinearLayout
-                    val rows = parent?.getChildAt(1) as? LinearLayout
-                    if (rows != null) buildRows(rows)
-                }
+                keyboardRows?.let { buildRows(it) }
+                Unit
             }
-            "?123" -> connection.commitText("123", 1)
-            else -> connection.commitText(key, 1)
+            "?123" -> { connection.commitText("123", 1); Unit }
+            else -> { connection.commitText(key, 1); Unit }
         }
     }
 
@@ -154,6 +147,7 @@ class KeyboardService : InputMethodService() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        keyboardRows = null
         super.onDestroy()
     }
 }
