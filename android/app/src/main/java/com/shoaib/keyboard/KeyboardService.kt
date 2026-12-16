@@ -1,9 +1,12 @@
 package com.shoaib.keyboard
 
-import android.content.res.ColorStateList
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.BitmapDrawable
 import android.inputmethodservice.InputMethodService
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -14,140 +17,77 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 class KeyboardService : InputMethodService() {
-    private var isArabic = true
-    private val handler = Handler(Looper.getMainLooper())
-    private val cyan = Color.rgb(0, 229, 255)
-    private val panel = Color.rgb(13, 19, 31)
-    private val keyColor = Color.rgb(28, 40, 58)
-    private var keyboardRows: LinearLayout? = null
-
-    override fun onCreateInputView(): View {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(8, 10, 8, 12)
-            setBackgroundColor(panel)
+    private var arabic=true
+    private var numbers=false
+    private val handler=Handler(Looper.getMainLooper())
+    private var rowsView:LinearLayout?=null
+    private fun pref(k:String,d:Int)=getSharedPreferences("keyboard_settings",MODE_PRIVATE).getInt(k,d)
+    override fun onCreateInputView():View {
+        val p=getSharedPreferences("keyboard_settings",MODE_PRIVATE)
+        val accent=p.getInt("accent",Color.rgb(0,229,255))
+        val panel=p.getInt("panel",Color.rgb(13,19,31))
+        val root=LinearLayout(this).apply { orientation=1; setPadding(7,7,7,8); setBackgroundColor(panel) }
+        if(p.getBoolean("welcome_enabled",true)) {
+            val greeting=TextView(this).apply { textSize=18f; gravity=Gravity.CENTER; setTextColor(accent); typeface=Typeface.DEFAULT_BOLD }
+            root.addView(greeting,LinearLayout.LayoutParams(-1,38))
+            val welcome=p.getString("welcome_text","أهلاً معاذ شعيب") ?: "أهلاً معاذ شعيب"
+            var n=0
+            val task=object:Runnable { override fun run() { if(n<=welcome.length) { greeting.text=welcome.substring(0,n++); handler.postDelayed(this,55) } } }
+            handler.post(task)
         }
-
-        val greeting = TextView(this).apply {
-            text = ""
-            textSize = 19f
-            gravity = Gravity.CENTER
-            setTextColor(cyan)
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(4, 5, 4, 8)
+        rowsView=LinearLayout(this).apply { orientation=1 }
+        root.addView(rowsView,LinearLayout.LayoutParams(-1,-2))
+        buildRows()
+        val ready=TextView(this).apply { text="الكيب جاهز للاستخدام ✓"; textSize=12f; gravity=Gravity.CENTER; setTextColor(accent); alpha=0f }
+        root.addView(ready,LinearLayout.LayoutParams(-1,25))
+        ready.animate().alpha(1f).setStartDelay(500).setDuration(400).start()
+        p.getString("background_uri",null)?.let { raw->
+            try { contentResolver.openInputStream(Uri.parse(raw))?.use { stream-> BitmapFactory.decodeStream(stream)?.let { root.background=BitmapDrawable(resources,it) } } } catch (_:Exception) { root.setBackgroundColor(panel) }
         }
-        root.addView(greeting, LinearLayout.LayoutParams(-1, 42))
-
-        val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        keyboardRows = rows
-        root.addView(rows, LinearLayout.LayoutParams(-1, -2))
-
-        val ready = TextView(this).apply {
-            text = "الكيب جاهز للاستخدام ✓"
-            textSize = 13f
-            gravity = Gravity.CENTER
-            setTextColor(cyan)
-            alpha = 0f
-        }
-        root.addView(ready, LinearLayout.LayoutParams(-1, 30))
-
-        buildRows(rows)
-
-        val welcome = "أهلاً معاذ شعيب"
-        var index = 0
-        val typeTask = object : Runnable {
-            override fun run() {
-                if (index <= welcome.length) {
-                    greeting.text = welcome.substring(0, index)
-                    index++
-                    handler.postDelayed(this, 65)
-                } else {
-                    ready.animate().alpha(1f).setDuration(450).start()
-                }
-            }
-        }
-        handler.post(typeTask)
         return root
     }
-
-    private fun buildRows(container: LinearLayout) {
+    private fun buildRows() {
+        val container=rowsView ?: return
         container.removeAllViews()
-        val layout = if (isArabic) {
-            listOf(
-                listOf("ض","ص","ث","ق","ف","غ","ع","ه","خ","ح","ج"),
-                listOf("ش","س","ي","ب","ل","ا","ت","ن","م","ك"),
-                listOf("ئ","ء","ؤ","ر","لا","ى","ة","و","ز","⌫"),
-                listOf("?123","🌐","،","مسافة",".","↵")
-            )
-        } else {
-            listOf(
-                listOf("Q","W","E","R","T","Y","U","I","O","P"),
-                listOf("A","S","D","F","G","H","J","K","L"),
-                listOf("⇧","Z","X","C","V","B","N","M","⌫"),
-                listOf("?123","🌐",",","SPACE",".","↵")
-            )
+        val accent=pref("accent",Color.rgb(0,229,255))
+        val keyColor=pref("key",Color.rgb(28,40,58))
+        val textColor=pref("text",Color.WHITE)
+        val height=(pref("key_height",48)*resources.displayMetrics.density).toInt()
+        val radius=pref("key_radius",12)*resources.displayMetrics.density
+        val layout=when {
+            numbers -> listOf(listOf("1","2","3"),listOf("4","5","6"),listOf("7","8","9"),listOf("?ABC","0","⌫"),listOf("🌐","،","مسافة",".","↵"))
+            arabic -> listOf(listOf("ض","ص","ث","ق","ف","غ","ع","ه","خ","ح","ج"),listOf("ش","س","ي","ب","ل","ا","ت","ن","م","ك"),listOf("ئ","ء","ؤ","ر","لا","ى","ة","و","ز","⌫"),listOf("?123","🌐","،","مسافة",".","↵"))
+            else -> listOf(listOf("Q","W","E","R","T","Y","U","I","O","P"),listOf("A","S","D","F","G","H","J","K","L"),listOf("⇧","Z","X","C","V","B","N","M","⌫"),listOf("?123","🌐",",","SPACE",".","↵"))
         }
-
-        layout.forEachIndexed { rowIndex, row ->
-            val line = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER
-            }
-            row.forEachIndexed { keyIndex, label ->
-                val button = Button(this)
-                button.text = label
-                button.textSize = if (label.length > 2) 11f else 16f
-                button.isAllCaps = false
-                button.setTextColor(Color.WHITE)
-                val tint = if (label == "🌐") Color.rgb(0, 115, 145) else keyColor
-                button.backgroundTintList = ColorStateList.valueOf(tint)
-                button.setPadding(0, 0, 0, 0)
-                button.minWidth = 0
-                button.minimumWidth = 0
-                button.minHeight = 0
-                button.minimumHeight = 0
-                button.setOnClickListener { handleKey(label) }
-                button.alpha = 0f
-                button.scaleX = 0.65f
-                button.scaleY = 0.65f
-                button.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                    .setStartDelay((rowIndex * 90L) + (keyIndex * 24L))
-                    .setDuration(260).start()
-
-                val weight = if (label == "مسافة" || label == "SPACE") 3f
-                    else if (label.length > 2 || label == "🌐") 1.4f else 1f
-                val params = LinearLayout.LayoutParams(0, 48, weight).apply {
-                    setMargins(2, 3, 2, 3)
+        layout.forEachIndexed { ri,row->
+            val line=LinearLayout(this).apply { orientation=0; gravity=Gravity.CENTER }
+            row.forEachIndexed { ki,label->
+                val b=Button(this).apply {
+                    text=label; textSize=if(label.length>2)10f else 16f; isAllCaps=false; setTextColor(textColor)
+                    background=GradientDrawable().apply { setColor(if(label=="🌐") accent else keyColor); cornerRadius=radius }
+                    setPadding(0,0,0,0); minWidth=0; minimumWidth=0; minHeight=0; minimumHeight=0
+                    setOnClickListener { press(label) }; alpha=0f; scaleX=.7f; scaleY=.7f
+                    animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(ri*65L+ki*18L).setDuration(230).start()
                 }
-                line.addView(button, params)
+                val weight=if(label=="مسافة"||label=="SPACE")3f else if(label.length>2||label=="🌐")1.4f else 1f
+                line.addView(b,LinearLayout.LayoutParams(0,height,weight).apply { setMargins(2,2,2,2) })
             }
-            container.addView(line, LinearLayout.LayoutParams(-1, -2))
+            container.addView(line,LinearLayout.LayoutParams(-1,-2))
         }
     }
-
-    private fun handleKey(key: String) {
-        val connection = currentInputConnection ?: return
-        when (key) {
-            "⌫" -> { connection.deleteSurroundingText(1, 0); Unit }
-            "مسافة", "SPACE" -> { connection.commitText(" ", 1); Unit }
-            "↵" -> { connection.commitText("\n", 1); Unit }
-            "🌐" -> {
-                isArabic = !isArabic
-                keyboardRows?.let { buildRows(it) }
-                Unit
-            }
-            "?123" -> { connection.commitText("123", 1); Unit }
-            else -> { connection.commitText(key, 1); Unit }
+    private fun press(k:String) {
+        val c=currentInputConnection
+        when(k) {
+            "⌫"->c?.deleteSurroundingText(1,0)
+            "مسافة","SPACE"->c?.commitText(" ",1)
+            "↵"->c?.commitText("\n",1)
+            "🌐"->{arabic=!arabic;buildRows()}
+            "?123"->{numbers=true;buildRows()}
+            "?ABC"->{numbers=false;buildRows()}
+            "⇧"->Unit
+            else->c?.commitText(k,1)
         }
     }
-
-    override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
-        super.onStartInput(attribute, restarting)
-    }
-
-    override fun onDestroy() {
-        handler.removeCallbacksAndMessages(null)
-        keyboardRows = null
-        super.onDestroy()
-    }
+    override fun onStartInput(attribute:EditorInfo?,restarting:Boolean) { super.onStartInput(attribute,restarting) }
+    override fun onDestroy() { handler.removeCallbacksAndMessages(null); rowsView=null; super.onDestroy() }
 }
